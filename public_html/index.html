@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Gerador de Etiquetas - Final</title>
+
+    <style>
+        /* ========================================= */
+        /* CONFIGURAÇÃO VISUAL DA TELA (LAYOUT)      */
+        /* ========================================= */
+        body {
+            font-family: Arial;
+            background-color: #f4f6f8;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        /* CONFIGURAR A CAIXA BRANCA DO MENU */
+        .container {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            width: 350px;
+        }
+
+        h2 { text-align: center; }
+
+        /* CONFIGURAR OS CAMPOS DE DIGITAÇÃO (INPUTS) */
+        input {
+            width: 100%;
+            padding: 8px;
+            margin-bottom: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            box-sizing: border-box;
+        }
+
+        /* CONFIGURAR O ESTILO GERAL DOS BOTÕES */
+        button {
+            width: 100%;
+            padding: 10px;
+            margin-top: 5px;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        /* MUDAR CORES DOS BOTÕES */
+        .btn-azul { background-color: #2563eb; } /* Botão Visualizar */
+        .btn-verde { background-color: #059669; } /* Botão Excel */
+        .btn-laranja { background-color: #e67e22; margin-top: 10px; } /* Botão Imprimir */
+
+        /* CONFIGURAR A CAIXA DE VISUALIZAÇÃO DOS DADOS */
+        #resultado {
+            margin-top: 15px;
+            background: #f1f1f1;
+            padding: 10px;
+            border-radius: 5px;
+            max-height: 150px;
+            overflow-y: auto;
+            white-space: pre-line;
+            font-size: 12px;
+        }
+    </style>
+
+    <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+</head>
+
+<body>
+
+<div class="container">
+    <h2>Gerador de Etiquetas</h2>
+
+    <input id="galpao" placeholder="Galpão (ex: G12)">
+    <input id="letra" placeholder="Letra (ex: H)">
+    <input id="predios" placeholder="Qtd Prédios">
+    <input id="niveis" placeholder="Qtd Níveis">
+
+    <button class="btn-azul" onclick="gerar()">Visualizar</button>
+    <button class="btn-verde" onclick="baixarExcel()">Baixar Excel</button>
+    <button class="btn-laranja" onclick="imprimirEtiquetas()">Gerar Etiquetas (Zebra)</button>
+
+    <div id="resultado"></div>
+</div>
+
+<script>
+/* ========================================= */
+/* LÓGICA PARA MOSTRAR OS DADOS NA TELA      */
+/* ========================================= */
+function gerar() {
+    let galpao = document.getElementById("galpao").value;
+    let letra = document.getElementById("letra").value;
+    let predios = parseInt(document.getElementById("predios").value);
+    let niveis = parseInt(document.getElementById("niveis").value);
+
+    if (!galpao || isNaN(predios)) return;
+
+    let resultado = "";
+    let seq = 1;
+    for (let p = 1; p <= predios; p++) {
+        for (let n = 1; n <= niveis; n++) {
+            let prd = String(p).padStart(3, '0');
+            let s = String(seq).padStart(3, '0');
+            let niv = String(n).padStart(2, '0');
+            resultado += galpao + " " + letra + "." + prd + "." + s + "." + niv + "\n";
+            seq++;
+        }
+    }
+    document.getElementById("resultado").innerText = resultado;
+}
+
+/* ========================================= */
+/* LÓGICA PARA CRIAR O ARQUIVO EXCEL         */
+/* ========================================= */
+function baixarExcel() {
+    let galpao = document.getElementById("galpao").value;
+    let letra = document.getElementById("letra").value;
+    let predios = parseInt(document.getElementById("predios").value);
+    let niveis = parseInt(document.getElementById("niveis").value);
+    let dados = []; let seq = 1;
+    for (let p = 1; p <= predios; p++) {
+        for (let n = 1; n <= niveis; n++) {
+            dados.push({ Etiqueta: galpao + " " + letra + "." + String(p).padStart(3, '0') + "." + String(seq).padStart(3, '0') + "." + String(n).padStart(2, '0') });
+            seq++;
+        }
+    }
+    const ws = XLSX.utils.json_to_sheet(dados);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Etiquetas");
+    XLSX.writeFile(wb, "etiquetas.xlsx");
+}
+
+/* ========================================= */
+/* CONFIGURAÇÃO DA ETIQUETA E IMPRESSÃO      */
+/* ========================================= */
+function imprimirEtiquetas() {
+    const g = document.getElementById("galpao").value;
+    const l = document.getElementById("letra").value;
+    const p = parseInt(document.getElementById("predios").value);
+    const n = parseInt(document.getElementById("niveis").value);
+
+    if (!g || isNaN(p)) return alert("Preencha os campos!");
+
+    const win = window.open('', '_blank');
+    if (!win) return alert("Habilite os pop-ups!");
+
+    let etiquetas = [];
+    let seq = 1;
+    for (let i = 1; i <= p; i++) {
+        for (let j = 1; j <= n; j++) {
+            let prd = String(i).padStart(3, '0');
+            let s = String(seq).padStart(3, '0');
+            let niv = String(j).padStart(2, '0');
+            etiquetas.push({
+                texto: g + " " + l + "." + prd + "." + s + "." + niv,
+                valor: g + " " + l + "." + prd + "." + s + "." + niv 
+            });
+            seq++;
+        }
+    }
+
+    /* CSS DA ETIQUETA FÍSICA (TAMANHO, FONTES E MARGENS) */
+    let html = '<html><head><script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"><\/script>';
+    html += '<style>';
+    html += '@page { size: 100mm 50mm; margin: 0; }'; // TAMANHO DA ETIQUETA ZEBRA
+    html += 'body { margin: 0; padding: 0; background: white; }';
+    html += '.etiq { width: 100mm; height: 50mm; display: flex; flex-direction: column; align-items: center; justify-content: center; page-break-after: always; overflow: hidden; }';
+    html += '.head { font-size: 11px; font-weight: bold; margin-bottom: 2mm; letter-spacing: 1px; }'; // CABEÇALHO PEQUENO
+    html += '.cod { font-size: 32px; font-weight: 900; margin-bottom: 1mm; }'; // TEXTO G12 H.001...
+    html += 'svg { width: 90%; height: auto; shape-rendering: crispEdges; }'; // ESTILO DO CÓDIGO DE BARRAS
+    html += '</style></head><body>';
+    
+    etiquetas.forEach((e, idx) => {
+        html += '<div class="etiq"><div class="head">GALPÃO &nbsp; VÃO &nbsp; .PRÉDIO &nbsp; .LOCAL &nbsp; .NÍVEL</div><div class="cod">' + e.texto + '</div><svg id="b' + idx + '"></svg></div>';
+    });
+
+    /* CONFIGURAÇÃO TÉCNICA DO CÓDIGO DE BARRAS (PARA O COLETOR LER) */
+    html += '<script>window.onload=function(){const d=' + JSON.stringify(etiquetas) + ';d.forEach((e,i)=>{';
+    html += 'JsBarcode("#b"+i, e.valor, {';
+    html += '  format: "CODE128",'; // Tipo de código
+    html += '  width: 3,';           // Grossura das barras (Aumente se o coletor não ler)
+    html += '  height: 80,';          // Altura das barras
+    html += '  displayValue: true,'; // Se mostra o texto abaixo das barras
+    html += '  fontSize: 16,';        // Tamanho do texto abaixo das barras
+    html += '  margin: 15';           // Margem lateral branca
+    html += '});';
+    html += '});';
+    html += 'setTimeout(()=>{window.print();window.close();}, 800);';
+    html += '}<\/script></body></html>';
+    
+    win.document.write(html);
+    win.document.close();
+}
+</script>
+
+</body>
+</html>
